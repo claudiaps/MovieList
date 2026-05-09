@@ -1,9 +1,36 @@
+import { useAuth } from "@/context/useAuth";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+const MOCK_TOKEN = "YOUR_API_TOKEN_HERE";
 
 const Index = () => {
+  const { login } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
   const [password, setPassword] = useState("");
+
+  const handleLogin = async () => {
+    try {
+      setLoading(true);
+      new Promise(async (resolve) => await setTimeout(resolve, 2000));
+      await login(MOCK_TOKEN);
+      router.replace("/(tabs)");
+    } catch (error) {
+      console.error("Login failed", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -14,6 +41,7 @@ const Index = () => {
           onChangeText={setEmail}
           value={email}
           style={styles.input}
+          editable={!loading}
         />
         <TextInput
           placeholder="password"
@@ -21,8 +49,10 @@ const Index = () => {
           onChangeText={setPassword}
           value={password}
           style={styles.input}
+          editable={!loading}
         />
-        <Pressable>
+        <Pressable onPress={handleLogin}>
+          {loading && <ActivityIndicator size={"small"} color="#fff" />}
           <Text style={styles.loginButton}>Entrar</Text>
         </Pressable>
       </View>
