@@ -1,3 +1,4 @@
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -6,6 +7,9 @@ type MovieCardProps = {
   description: string;
   genre: string;
   id: number;
+  actionIcon?: "delete" | "star" | "star-border";
+  actionLabel?: string;
+  onActionPress?: () => void;
 };
 
 const GenreBadge = ({ genre }: { genre: string }) => (
@@ -14,28 +18,49 @@ const GenreBadge = ({ genre }: { genre: string }) => (
   </View>
 );
 
-const MovieCard = ({ title, description, genre, id }: MovieCardProps) => {
+const MovieCard = ({
+  title,
+  description,
+  genre,
+  id,
+  actionIcon,
+  actionLabel,
+  onActionPress,
+}: MovieCardProps) => {
   const router = useRouter();
 
   return (
-    <Pressable
-      onPress={() =>
-        router.push({
-          pathname: "/movieDetails",
-          params: {
-            id,
-          },
-        })
-      }
-    >
-      <View style={styles.card}>
+    <View style={styles.card}>
+      <Pressable
+        style={styles.cardContent}
+        onPress={() =>
+          router.push({
+            pathname: "/movie/[id]",
+            params: {
+              id,
+            },
+          })
+        }
+      >
         <View style={styles.cardHeader}>
           <Text style={styles.title}>{title}</Text>
           <GenreBadge genre={genre} />
         </View>
         <Text style={styles.description}>{description}</Text>
-      </View>
-    </Pressable>
+      </Pressable>
+
+      {actionIcon && onActionPress && (
+        <Pressable
+          accessibilityLabel={actionLabel}
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={onActionPress}
+          style={styles.actionButton}
+        >
+          <MaterialIcons name={actionIcon} size={26} color="#6528a2" />
+        </Pressable>
+      )}
+    </View>
   );
 };
 
@@ -46,8 +71,17 @@ const styles = StyleSheet.create({
     padding: 12,
     backgroundColor: "#f0e1ff",
     borderRadius: 8,
-    gap: 8,
     marginBottom: 12,
+    position: "relative",
+  },
+  cardContent: {
+    gap: 8,
+    paddingRight: 34,
+  },
+  actionButton: {
+    position: "absolute",
+    right: 12,
+    bottom: 12,
   },
   title: {
     fontWeight: "bold",

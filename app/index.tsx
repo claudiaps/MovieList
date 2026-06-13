@@ -1,6 +1,7 @@
 import { useAuth } from "@/context/useAuth";
+import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -10,7 +11,15 @@ import {
   View,
 } from "react-native";
 
-const MOCK_TOKEN = "YOUR_API_TOKEN_HERE";
+const API_TOKEN = process.env.EXPO_PUBLIC_API_TOKEN;
+
+const getMovieIdFromUrl = (url: string) => {
+  const { hostname, path } = Linking.parse(url);
+  const route = [hostname, path].filter(Boolean).join("/");
+  const match = route.match(/^movie\/(\d+)$/);
+
+  return match?.[1] ?? null;
+};
 
 const Index = () => {
   const { login } = useAuth();
@@ -18,13 +27,41 @@ const Index = () => {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [password, setPassword] = useState("");
+  const [pendingMovieId, setPendingMovieId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const captureMovieLink = (url: string | null) => {
+      if (url) {
+        setPendingMovieId(getMovieIdFromUrl(url));
+      }
+    };
+
+    Linking.getInitialURL().then(captureMovieLink);
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      captureMovieLink(url);
+    });
+
+    return () => subscription.remove();
+  }, []);
 
   const handleLogin = async () => {
     try {
       setLoading(true);
-      new Promise(async (resolve) => await setTimeout(resolve, 2000));
-      await login(MOCK_TOKEN);
-      router.replace("/(tabs)");
+
+      if (!API_TOKEN) {
+        throw new Error("EXPO_PUBLIC_API_TOKEN is not configured");
+      }
+
+      await login(API_TOKEN);
+
+      if (pendingMovieId) {
+        router.replace({
+          pathname: "/movie/[id]",
+          params: { id: pendingMovieId },
+        });
+      } else {
+        router.replace("/(tabs)");
+      }
     } catch (error) {
       console.error("Login failed", error);
     } finally {

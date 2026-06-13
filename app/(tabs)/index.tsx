@@ -1,5 +1,8 @@
 import MovieCard from "@/components/MovieCard";
-import axios from "axios";
+import { addFavorite, getFavoriteIds } from "@/database/favorites";
+import api from "@/services/api";
+import { FavoriteMovie } from "@/types/movie";
+import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -37,32 +40,32 @@ export default function Index() {
   const [genres, setGenres] = useState<Genres[]>([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState("");
+  const [favoriteIds, setFavoriteIds] = useState<Set<number>>(new Set());
+
+  const loadFavoriteIds = useCallback(async () => {
+    try {
+      const ids = await getFavoriteIds();
+      setFavoriteIds(new Set(ids));
+    } catch (error) {
+      console.error("Failed to load favorite movies", error);
+    }
+  }, []);
 
   const requestGenres = useCallback(async () => {
     try {
-      const { data } = await axios.get<GenresRequest>(
-        "https://api.themoviedb.org/3/genre/movie/list",
-        {
-          params: {
-            api_key: "c934b5a3773fb0fbe9e646d5fda7e2ae",
-          },
-        },
-      );
+      const { data } = await api.get<GenresRequest>("/genre/movie/list");
       setGenres(data?.genres);
     } catch (error) {
       console.error(error);
     }
   }, []);
 
-  const requestMovies = useCallback(async () => {
+  const requestMovies = useCallback(async (filter = "") => {
     try {
       setLoading(true);
-      const query = filter
-        ? "https://api.themoviedb.org/3/search/movie"
-        : "https://api.themoviedb.org/3/movie/popular";
-      const { data } = await axios.get<MoviesRequest>(query, {
+      const endpoint = filter ? "/search/movie" : "/movie/popular";
+      const { data } = await api.get<MoviesRequest>(endpoint, {
         params: {
-          api_key: "c934b5a3773fb0fbe9e646d5fda7e2ae",
           query: filter,
         },
       });
@@ -72,12 +75,18 @@ export default function Index() {
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, []);
 
   useEffect(() => {
     requestMovies();
     requestGenres();
-  }, []);
+  }, [requestGenres, requestMovies]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadFavoriteIds();
+    }, [loadFavoriteIds]),
+  );
 
   const getGenreName = useCallback(
     (genreId: number) => {
@@ -86,6 +95,15 @@ export default function Index() {
     },
     [genres],
   );
+
+  const handleAddFavorite = useCallback(async (movie: FavoriteMovie) => {
+    try {
+      await addFavorite(movie);
+      setFavoriteIds((currentIds) => new Set(currentIds).add(movie.id));
+    } catch (error) {
+      console.error("Failed to add favorite movie", error);
+    }
+  }, []);
 
   if (loading) {
     return <ActivityIndicator size={"large"} />;
@@ -103,19 +121,38 @@ export default function Index() {
               value={filter}
               style={styles.inputContainer}
             />
-            <Pressable onPress={requestMovies}>
+            <Pressable onPress={() => requestMovies(filter.trim())}>
               <Text>Buscar</Text>
             </Pressable>
           </View>
         }
-        renderItem={({ item }) => (
-          <MovieCard
-            title={item.title}
-            description={item.overview}
-            genre={getGenreName(item.genre_ids[0])}
-            id={item.id}
-          />
-        )}
+        renderItem={({ item }) => {
+          const genre = getGenreName(item.genre_ids[0]);
+          const isFavorite = favoriteIds.has(item.id);
+
+          return (
+            <MovieCard
+              title={item.title}
+              description={item.overview}
+              genre={genre}
+              id={item.id}
+              actionIcon={isFavorite ? "star" : "star-border"}
+              actionLabel={
+                isFavorite
+                  ? `${item.title} is saved as a favorite`
+                  : `Add ${item.title} to favorites`
+              }
+              onActionPress={() =>
+                handleAddFavorite({
+                  id: item.id,
+                  title: item.title,
+                  overview: item.overview,
+                  genre,
+                })
+              }
+            />
+          );
+        }}
         keyExtractor={(item) => String(item.id)}
       />
     </View>

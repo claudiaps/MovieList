@@ -1,3 +1,4 @@
+import { TOKEN_STORAGE_KEY } from "@/constants/auth";
 import * as SecureStore from "expo-secure-store";
 import {
   createContext,
@@ -10,8 +11,8 @@ import {
 
 type AuthContextProps = {
   token: string | null;
-  login: (token: string) => void;
-  logout: () => void;
+  login: (token: string) => Promise<void>;
+  logout: () => Promise<void>;
   loading: boolean;
 };
 
@@ -24,7 +25,8 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     const loadToken = async () => {
       try {
-        const storedToken = await SecureStore.getItemAsync("token");
+        const storedToken =
+          await SecureStore.getItemAsync(TOKEN_STORAGE_KEY);
         setToken(storedToken);
       } catch (error) {
         console.error("Failed to load token", error);
@@ -38,7 +40,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
   const login = async (newToken: string) => {
     try {
-      await SecureStore.setItemAsync("token", newToken);
+      await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, newToken);
       setToken(newToken);
     } catch (error) {
       console.error("Failed to save token", error);
@@ -47,10 +49,10 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
   const logout = async () => {
     try {
-      await SecureStore.setItemAsync("token", "");
-      setToken("");
+      await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY);
+      setToken(null);
     } catch (error) {
-      console.error("Failed to save token", error);
+      console.error("Failed to remove token", error);
     }
   };
 
