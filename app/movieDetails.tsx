@@ -1,7 +1,14 @@
-import axios from "axios";
+import api from "@/services/api";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
+
+type Movie = {
+  title: string;
+  overview: string;
+  id: number;
+  genre_ids: number[];
+};
 
 const MovieDetails = () => {
   const { id } = useLocalSearchParams();
@@ -11,14 +18,7 @@ const MovieDetails = () => {
   const requestMovieDetails = useCallback(async () => {
     try {
       setLoading(true);
-      const { data } = await axios.get(
-        `https://api.themoviedb.org/3/movie/${id}`,
-        {
-          params: {
-            api_key: "c934b5a3773fb0fbe9e646d5fda7e2ae",
-          },
-        },
-      );
+      const { data } = await api.get<Movie>(`/movie/${id}`);
       console.log(data);
       setMovieDetails(data);
     } catch (error) {
@@ -35,6 +35,7 @@ const MovieDetails = () => {
   return (
     <View>
       <Text>Movie Details {id}</Text>
+      <Text>{movieDetails?.title}</Text>
     </View>
   );
 };

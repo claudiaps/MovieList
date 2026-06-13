@@ -15,8 +15,9 @@ export default function TabsLayout() {
         ),
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Filmes Populares" }} />
-      <Tabs.Screen name="favorites" options={{ title: "Meus Favoritos" }} />
+      <Tabs.Screen name="index" options={{ title: "Populares" }} />
+      <Tabs.Screen name="favorites" options={{ title: "Favoritos" }} />
+      <Tabs.Screen name="profile" options={{ title: "Perfil" }} />
     </Tabs>
   );
 }

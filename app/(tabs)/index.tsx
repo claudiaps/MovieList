@@ -1,5 +1,5 @@
 import MovieCard from "@/components/MovieCard";
-import axios from "axios";
+import api from "@/services/api";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -40,14 +40,7 @@ export default function Index() {
 
   const requestGenres = useCallback(async () => {
     try {
-      const { data } = await axios.get<GenresRequest>(
-        "https://api.themoviedb.org/3/genre/movie/list",
-        {
-          params: {
-            api_key: "c934b5a3773fb0fbe9e646d5fda7e2ae",
-          },
-        },
-      );
+      const { data } = await api.get<GenresRequest>("/genre/movie/list");
       setGenres(data?.genres);
     } catch (error) {
       console.error(error);
@@ -57,12 +50,9 @@ export default function Index() {
   const requestMovies = useCallback(async () => {
     try {
       setLoading(true);
-      const query = filter
-        ? "https://api.themoviedb.org/3/search/movie"
-        : "https://api.themoviedb.org/3/movie/popular";
-      const { data } = await axios.get<MoviesRequest>(query, {
+      const query = filter ? "/search/movie" : "/movie/popular";
+      const { data } = await api.get<MoviesRequest>(query, {
         params: {
-          api_key: "c934b5a3773fb0fbe9e646d5fda7e2ae",
           query: filter,
         },
       });

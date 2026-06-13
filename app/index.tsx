@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 
-const MOCK_TOKEN = "YOUR_API_TOKEN_HERE";
+const MOCK_TOKEN = process.env.EXPO_PUBLIC_API_TOKEN || "mock-token";
 
 const Index = () => {
   const { login } = useAuth();
